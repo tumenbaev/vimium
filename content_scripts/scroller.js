@@ -371,6 +371,28 @@ const Scroller = {
     activatedElement = null;
   },
 
+  nextScrollable() {
+    // Probing every candidate with doesScroll would fire scroll events in unrelated panes.
+    const elements = Array.from(document.querySelectorAll("*")).filter((element) => {
+      if (element.scrollHeight <= element.clientHeight || !DomUtils.getVisibleClientRect(element)) {
+        return false;
+      }
+      const overflow = getComputedStyle(element).overflowY;
+      return ["auto", "scroll", "overlay"].includes(overflow) ||
+        (element === document.scrollingElement && overflow === "visible");
+    });
+    if (!elements.length) {
+      return;
+    }
+
+    // A click can activate a child of the container that actually scrolls.
+    let current = activatedElement || firstScrollableElement();
+    while (current && !elements.includes(current)) {
+      current = DomUtils.getContainingElement(current);
+    }
+    activatedElement = elements[(elements.indexOf(current) + 1) % elements.length];
+  },
+
   // scroll the active element in :direction by :amount * :factor.
   // :factor is needed because :amount can take on string values, which scrollBy converts to element
   // dimensions.

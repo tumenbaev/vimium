@@ -96,6 +96,13 @@ const list = [
   },
 
   {
+    name: "nextScrollable",
+    desc: "Select the next scrollable container",
+    group: "navigation",
+    noRepeat: true,
+  },
+
+  {
     name: "reload",
     desc: "Reload the page",
     group: "navigation",
