@@ -242,7 +242,7 @@ function sendKeyboardEvent(key, type, extra) {
   if (extra == null) {
     extra = {};
   }
-  handlerStack.bubbleEvent(
+  return handlerStack.bubbleEvent(
     type,
     Object.assign(extra, {
       type,
@@ -997,6 +997,33 @@ context("Triggering insert mode", () => {
     assert.isFalse(InsertMode.permanentInstance.isActive());
     document.getElementById("first").focus();
     assert.isTrue(InsertMode.permanentInstance.isActive());
+  });
+
+  should("leave insert mode inside a focus trap and pass the next Escape to the page", () => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.tabIndex = -1;
+    document.getElementById("test-div").append(dialog);
+    const input = document.getElementById("first");
+    dialog.append(input);
+    dialog.addEventListener("focusout", (event) => {
+      if (!dialog.contains(event.relatedTarget)) input.focus();
+    });
+    input.focus();
+
+    assert.isFalse(sendKeyboardEvent("Escape"));
+    assert.isTrue(document.activeElement === dialog);
+    sendKeyboardEvent("m");
+    assert.equal("m", commandName);
+    assert.isTrue(sendKeyboardEvent("Escape"));
+  });
+
+  should("still blur the input if the dialog cannot receive focus", () => {
+    const container = document.getElementById("test-div");
+    container.innerHTML = '<div role="dialog"><input></div>';
+    container.querySelector("input").focus();
+    sendKeyboardEvent("Escape");
+    assert.isFalse(InsertMode.permanentInstance.isActive());
   });
 
   should("trigger insert mode on focus of password input", () => {

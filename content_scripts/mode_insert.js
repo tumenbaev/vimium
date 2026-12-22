@@ -48,7 +48,15 @@ class InsertMode extends Mode {
         new PassNextKeyMode();
       } else if ((event.type === "keydown") && KeyboardUtils.isEscape(event)) {
         if (DomUtils.isFocusable(activeElement)) {
-          activeElement.blur();
+          // Blurring to the page can make a dialog's focus trap refocus the input immediately.
+          // Keep focus inside the dialog so the next Escape reaches the page in normal mode.
+          const dialog = activeElement.closest('dialog, [role="dialog"], [role="alertdialog"]');
+          if (dialog && !DomUtils.isFocusable(dialog)) {
+            dialog.focus({ preventScroll: true });
+          }
+          if (this.getActiveElement() === activeElement) {
+            activeElement.blur();
+          }
         }
 
         if (!this.permanent) {
